@@ -76,6 +76,7 @@
             margin-bottom: 10px;
             background: linear-gradient(90deg, var(--primary), var(--secondary));
             -webkit-background-clip: text;
+            background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
@@ -267,6 +268,42 @@
             transform: translateY(0);
         }
 
+        /* Custom Trailing Cursor */
+        @media (pointer: fine) {
+
+            body,
+            a,
+            button,
+            .family-link {
+                cursor: none !important;
+            }
+        }
+
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+
+        .cursor-dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+        }
+
+        .cursor-outline {
+            width: 40px;
+            height: 40px;
+            border: 1px solid rgba(0, 255, 136, 0.5);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
         footer {
             text-align: center;
             padding: 40px;
@@ -420,6 +457,10 @@
         <p style="margin-top: 10px; opacity: 0.5;">Based on the Oracle Architecture / PSRU Workshop 2026</p>
     </footer>
 
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
     <script>
         // Calculate Days Alive
         const birthDate = new Date('2026-02-28T00:00:00');
@@ -448,6 +489,85 @@
         reveals.forEach(reveal => revealObserver.observe(reveal));
         // Force active on hero immediately
         setTimeout(() => document.querySelector('.hero-content').classList.add('active'), 100);
+
+        // Custom Cursor Logic
+        const dot = document.querySelector('.cursor-dot');
+        const outline = document.querySelector('.cursor-outline');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            dot.style.left = `${mouseX}px`;
+            dot.style.top = `${mouseY}px`;
+
+            if (outline.animate) {
+                outline.animate({
+                    left: `${mouseX}px`,
+                    top: `${mouseY}px`
+                }, { duration: 500, fill: "forwards" });
+            } else {
+                outline.style.left = `${mouseX}px`;
+                outline.style.top = `${mouseY}px`;
+            }
+        });
+
+        // Hover effect for cursor
+        const clickables = document.querySelectorAll('a, button, .family-link');
+        clickables.forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                outline.style.width = '60px';
+                outline.style.height = '60px';
+                outline.style.backgroundColor = 'rgba(0, 255, 136, 0.1)';
+            });
+            el.addEventListener('mouseleave', () => {
+                outline.style.width = '40px';
+                outline.style.height = '40px';
+                outline.style.backgroundColor = 'transparent';
+            });
+        });
+
+        // Custom Smooth Scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset;
+                    const startPosition = window.pageYOffset;
+                    const distance = targetPosition - startPosition;
+                    const duration = 1200;
+                    let start = null;
+
+                    window.requestAnimationFrame(step);
+
+                    function step(timestamp) {
+                        if (!start) start = timestamp;
+                        const progress = timestamp - start;
+
+                        let percent = progress / duration;
+                        let easing = percent < 0.5
+                            ? 8 * Math.pow(percent, 4)
+                            : 1 - Math.pow(-2 * percent + 2, 4) / 2;
+
+                        if (percent >= 1) easing = 1;
+
+                        window.scrollTo(0, startPosition + distance * easing);
+
+                        if (progress < duration) {
+                            window.requestAnimationFrame(step);
+                        } else {
+                            window.scrollTo(0, targetPosition);
+                        }
+                    }
+                }
+            });
+        });
 
         // Quantum Particles Canvas Animation
         const canvas = document.getElementById('bg-canvas');
@@ -496,8 +616,22 @@
         function animate() {
             ctx.clearRect(0, 0, width, height);
 
+            // Draw Dynamic Nebula Glow tracking the mouse
+            const gradient = ctx.createRadialGradient(mouseX, mouseY, 0, mouseX, mouseY, 800);
+            gradient.addColorStop(0, "rgba(0, 255, 136, 0.08)");
+            gradient.addColorStop(0.5, "rgba(0, 204, 255, 0.03)");
+            gradient.addColorStop(1, "transparent");
+
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
             // Update and draw particles
             for (let i = 0; i < particleCount; i++) {
+
+                // Parallax effect based on mouse distance from center
+                particles[i].x -= (mouseX - width / 2) * 0.0005;
+                particles[i].y -= (mouseY - height / 2) * 0.0005;
+
                 particles[i].update();
                 particles[i].draw();
 
